@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRD2Spec · demo</title>
+<meta name="description" content="Demo do PRD2Spec, passo a passo: o problema, os dois jeitos de pedir o documento, o que o método faz, o resultado, e a consulta rodando no seu navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF8F4; --raise:#FFFFFF; --sunk:#F1EEE8;
+    --ink:#16120F; --ink-2:#4A433D; --muted:#857B73; --hair:#E4DED6; --hair-2:#EEEAE4;
+    --ok:#0B7A61; --ok-t:#E3F1EC; --no:#B4441F; --no-t:#F8E9E2; --mid:#8A8077;
+    --serif:"Newsreader",Georgia,serif;
+    --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+    --paper:#110E0C; --raise:#1A1613; --sunk:#201B17;
+    --ink:#F4F0EA; --ink-2:#CBC2B9; --muted:#958B82; --hair:#2E2723; --hair-2:#231E1A;
+    --ok:#3CC29E; --ok-t:#122A23; --no:#E3825F; --no-t:#2E1A13; --mid:#9A9087;
+  }}
+  :root[data-theme="dark"]{
+    --paper:#110E0C; --raise:#1A1613; --sunk:#201B17;
+    --ink:#F4F0EA; --ink-2:#CBC2B9; --muted:#958B82; --hair:#2E2723; --hair-2:#231E1A;
+    --ok:#3CC29E; --ok-t:#122A23; --no:#E3825F; --no-t:#2E1A13; --mid:#9A9087;
+  }
+  *{box-sizing:border-box}
+  html{scroll-padding-top:110px; scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{transition:none!important; animation:none!important} }
+  body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 28px}
+  @media (max-width:640px){ .wrap{padding:0 16px} }
+  a{color:inherit}
+  .ok{color:var(--ok)} .no{color:var(--no)}
+  code{font-family:var(--mono); font-size:.86em; background:var(--sunk); padding:0 4px; border-radius:4px}
+  button{font:inherit; color:inherit; cursor:pointer}
+  :focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+
+  nav{position:sticky; top:0; z-index:40; background:color-mix(in srgb,var(--paper) 90%,transparent); backdrop-filter:blur(14px); border-bottom:1px solid var(--hair-2)}
+  nav .wrap{display:flex; align-items:center; gap:22px; height:56px}
+  nav .mark{font-family:var(--serif); font-size:20px; text-decoration:none; letter-spacing:-.01em}
+  nav .mark b{font-weight:500} nav .mark span{color:var(--ok)}
+  nav .tag{font-family:var(--mono); font-size:12px; color:var(--paper); background:var(--ok); padding:2px 9px; border-radius:99px; margin-right:auto}
+  nav a.l{font-size:14px; color:var(--muted); text-decoration:none}
+  nav a.l:hover{color:var(--ink)}
+  /* passos da linha do tempo, na barra */
+  .trilho{display:flex; gap:4px; padding:0 0 10px; overflow-x:auto; scrollbar-width:none}
+  .trilho::-webkit-scrollbar{display:none}
+  .trilho a{flex:1 0 auto; display:flex; align-items:center; gap:7px; text-decoration:none; font-size:12.5px; color:var(--muted); padding:5px 10px 5px 6px; border-radius:99px; white-space:nowrap; transition:background .2s, color .2s}
+  .trilho a i{font-style:normal; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-family:var(--mono); font-size:11px; border:1.5px solid var(--hair)}
+  .trilho a.feito i{border-color:var(--ok); color:var(--ok)}
+  .trilho a.on{background:var(--ink); color:var(--paper)} .trilho a.on i{border-color:var(--paper); color:var(--paper)}
+  @media (max-width:760px){ .trilho a span{display:none} .trilho a.on span{display:inline} }
+
+  /* abertura */
+  .hero{padding:52px 0 0}
+  .kick{font-family:var(--mono); font-size:13px; color:var(--muted)}
+  h1{font-family:var(--serif); font-weight:400; font-size:clamp(40px,6vw,72px); line-height:.98; letter-spacing:-.04em; margin:12px 0 14px}
+  h1 em{color:var(--ok)}
+  .lead{font-size:18px; color:var(--ink-2); max-width:56ch; margin:0}
+
+  /* estacoes */
+  .linha-t{position:relative; padding-left:64px}
+  .linha-t::before{content:""; position:absolute; left:19px; top:8px; bottom:0; width:2px; background:linear-gradient(var(--hair),var(--hair))}
+  @media (max-width:640px){ .linha-t{padding-left:40px} .linha-t::before{left:11px} }
+  .st{position:relative; padding:84px 0 0}
+  .st:first-child{padding-top:46px}
+  .st > .bola{position:absolute; left:-64px; top:80px; width:40px; height:40px; border-radius:50%; background:var(--paper); border:2px solid var(--hair); display:grid; place-items:center; font-family:var(--mono); font-size:15px; transition:border-color .4s, background .4s, color .4s}
+  .st:first-child > .bola{top:42px}
+  .st.on > .bola{border-color:var(--ok); background:var(--ok-t); color:var(--ok)}
+  @media (max-width:640px){ .st > .bola{left:-40px; width:24px; height:24px; font-size:11px; top:86px} .st:first-child > .bola{top:48px} }
+  .rot{font-family:var(--mono); font-size:13px; color:var(--muted); margin:0 0 10px}
+  h2{font-family:var(--serif); font-weight:400; font-size:clamp(30px,4vw,46px); line-height:1.05; letter-spacing:-.03em; margin:0 0 10px; max-width:24ch}
+  .t{color:var(--ink-2); margin:0 0 24px; max-width:62ch}
+  .arq{display:inline-block; font-family:var(--mono); font-size:11.5px; color:var(--muted); border:1px solid var(--hair); border-radius:6px; padding:1px 7px; text-decoration:none; white-space:nowrap}
+  .arq:hover{color:var(--ink); border-color:var(--muted)}
+
+  /* 1. problema */
+  .casos{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  @media (max-width:820px){ .casos{grid-template-columns:1fr} }
+  .caso{all:unset; box-sizing:border-box; cursor:pointer; border-radius:14px; border:1px solid var(--hair); background:var(--raise); padding:16px 18px 18px; transition:border-color .25s, box-shadow .25s}
+  .caso .k{font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .caso .d{font-family:var(--serif); font-style:italic; font-size:21px; line-height:1.28; margin:6px 0 0}
+  .caso:hover{border-color:var(--muted)}
+  .caso[aria-pressed="true"]{border-color:var(--ok); box-shadow:0 0 0 1px var(--ok)}
+  .caso[aria-pressed="true"] .k{color:var(--ok)}
+  .caso:focus-visible{outline:2px solid var(--ink); outline-offset:3px}
+
+  /* 2. as duas conversas */
+  .duas{display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start}
+  @media (max-width:860px){ .duas{grid-template-columns:1fr} }
+  .chat{background:var(--raise); border:1px solid var(--hair); border-radius:18px; overflow:hidden}
+  .chat > header{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 18px; border-bottom:1px solid var(--hair-2)}
+  .chat > header b{font-weight:600; font-size:15px}
+  .chat.b > header b{color:var(--no)} .chat.a > header b{color:var(--ok)}
+  .chat .msgs{padding:18px; display:grid; gap:10px}
+  .bal{max-width:88%; padding:10px 14px; border-radius:16px; font-size:14.5px; line-height:1.45; opacity:0; transform:translateY(6px); transition:opacity .4s, transform .4s}
+  .msgs.on .bal{opacity:1; transform:none}
+  .bal small{display:block; font-family:var(--mono); font-size:10.5px; color:var(--muted); margin-bottom:3px}
+  .bal.eu{justify-self:end; background:var(--sunk); border-bottom-right-radius:4px}
+  .bal.ele{justify-self:start; border:1px solid var(--hair); border-bottom-left-radius:4px}
+  .chat.a .bal.ele{background:var(--ok-t); border-color:transparent}
+  .bal.sis{justify-self:center; max-width:100%; text-align:center; font-family:var(--mono); font-size:12px; color:var(--muted); background:none; padding:4px 0}
+  .bal.sis b{color:var(--ink); font-weight:500}
+  .prompt{position:relative; max-height:270px; overflow:hidden}
+  .prompt.aberto{max-height:none}
+  .prompt:not(.aberto)::after{content:""; position:absolute; left:0; right:0; bottom:0; height:70px; background:linear-gradient(transparent,var(--sunk))}
+  .prompt h6{font-size:14.5px; margin:10px 0 4px} .prompt h6:first-child{margin-top:0}
+  .prompt p, .prompt ul, .prompt ol, .prompt blockquote, .prompt pre{margin:0 0 8px}
+  .prompt ul, .prompt ol{padding-left:18px}
+  .prompt blockquote{font-family:var(--serif); font-style:italic; font-size:16px; border-left:3px solid var(--hair); padding-left:10px}
+  .prompt pre{font-family:var(--mono); font-size:12px; background:var(--raise); border-radius:6px; padding:6px 8px; white-space:pre-wrap}
+  .abrir{all:unset; cursor:pointer; font-family:var(--mono); font-size:12px; color:var(--ink); margin-top:6px; display:inline-block; text-decoration:underline; text-underline-offset:3px}
+  .igual{display:flex; align-items:center; gap:12px; margin:18px 0 0; padding:12px 16px; border-radius:12px; background:var(--sunk); font-size:14.5px; color:var(--ink-2)}
+  .igual b{font-family:var(--serif); font-size:26px; font-weight:400; color:var(--ink)}
+
+  /* 3. o que o metodo faz */
+  .fluxo{display:flex; align-items:stretch; overflow-x:auto; padding:4px 2px 8px}
+  .nd{all:unset; box-sizing:border-box; cursor:pointer; flex:1 0 118px; min-width:118px; border:1px solid var(--hair); background:var(--raise); border-radius:12px; padding:11px 12px; opacity:.3; transform:translateY(6px); transition:opacity .45s, transform .45s, border-color .2s}
+  .fluxo.on .nd{opacity:1; transform:none}
+  .nd .v{display:block; font-family:var(--serif); font-size:30px; line-height:1; letter-spacing:-.03em}
+  .nd .r{display:block; font-size:12.5px; color:var(--ink-2); margin-top:4px; line-height:1.25}
+  .nd .f{display:block; font-family:var(--mono); font-size:10.5px; color:var(--ok); margin-top:5px}
+  .nd:hover{border-color:var(--muted)}
+  .nd[aria-pressed="true"]{border-color:var(--ink); box-shadow:0 0 0 1px var(--ink)}
+  .nd.fim{background:var(--ok-t); border-color:transparent} .nd.fim .v{color:var(--ok)}
+  .nd:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  .seta{flex:0 0 24px; align-self:center; height:2px; background:var(--ok); position:relative; opacity:.3; transition:opacity .45s}
+  .fluxo.on .seta{opacity:1}
+  .seta::after{content:""; position:absolute; right:-1px; top:-4px; border:5px solid transparent; border-left:6px solid var(--ok); border-right:0}
+  .volta{font-family:var(--mono); font-size:12px; color:var(--muted); margin:6px 0 0; display:flex; gap:8px; align-items:center}
+  .volta::before{content:"↺"; color:var(--ok); font-size:15px}
+  .direto{display:flex; align-items:center; gap:12px; margin:16px 0 0; font-family:var(--mono); font-size:12.5px; color:var(--no)}
+  .direto i{flex:1; height:2px; background:repeating-linear-gradient(90deg,var(--no) 0 6px,transparent 6px 11px)}
+  .painel{margin:22px 0 0; background:var(--raise); border:1px solid var(--hair); border-radius:16px; padding:22px 24px; min-height:150px}
+  .painel h4{margin:0 0 4px; font-family:var(--serif); font-weight:500; font-size:22px}
+  .painel .arq{margin:0 0 14px}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px}
+  .chip{all:unset; cursor:pointer; font-family:var(--mono); font-size:12px; padding:5px 11px; border-radius:99px; border:1px solid var(--hair); background:var(--paper)}
+  .chip:hover{border-color:var(--muted)}
+  .chip[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+  .regras{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin:0; padding:0; list-style:none}
+  .regras li{background:var(--sunk); border-radius:10px; padding:10px 12px; font-size:14px}
+  .regras li b{display:block; font-family:var(--mono); font-weight:400; font-size:11px; color:var(--ok)}
+  .fatos{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px}
+  .fatos div{background:var(--sunk); border-radius:10px; padding:12px 14px; font-size:13.5px; color:var(--ink-2)}
+  .fatos div b{display:block; font-family:var(--mono); font-weight:400; font-size:11.5px; color:var(--ok); margin-bottom:5px}
+  .fatos div p{margin:0; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
+  .ck{list-style:none; margin:0; padding:0; columns:2; column-gap:28px}
+  @media (max-width:640px){ .ck{columns:1} }
+  .ck li{break-inside:avoid; display:flex; gap:10px; align-items:baseline; padding:5px 0; font-size:14px; opacity:0; transform:translateX(-6px); animation:ckin .35s forwards}
+  @keyframes ckin{to{opacity:1; transform:none}}
+  .ck li span{font-family:var(--mono); font-size:12px; color:var(--ok); width:30px; flex:none}
+  .ck li i{font-style:normal; color:var(--ok); margin-left:auto}
+
+  /* 4. resultado */
+  .placar{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:760px){ .placar{grid-template-columns:1fr} }
+  .lado{background:var(--raise); border:1px solid var(--hair); border-radius:16px; padding:22px 24px}
+  .lado .quem{display:flex; justify-content:space-between; font-family:var(--mono); font-size:12.5px; color:var(--muted)}
+  .lado .g{font-family:var(--serif); font-size:clamp(54px,7vw,84px); line-height:.95; letter-spacing:-.045em; margin:10px 0 4px}
+  .lado .g small{font-size:.42em; color:var(--muted); letter-spacing:-.02em}
+  .lado .cap{font-size:14px; color:var(--ink-2); margin:0 0 14px}
+  .waf{display:flex; flex-wrap:wrap; gap:3px; min-height:30px}
+  .waf i{width:9px; height:9px; border-radius:2px; background:var(--hair); transform:scale(.4); opacity:0; transition:transform .35s, opacity .35s, background .35s}
+  .waf.on i{transform:none; opacity:1}
+  .waf.a.on i{background:var(--ok)}
+  .waf.b.on i{background:transparent; box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--no) 65%,transparent)}
+
+  /* 5. documentos */
+  .barra-sec{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; margin:0 0 14px}
+  @media (max-width:900px){ .barra-sec{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  .sec{all:unset; box-sizing:border-box; cursor:pointer; border-radius:10px; padding:9px 10px 8px; background:var(--raise); border:1px solid var(--hair); min-width:0; transition:border-color .2s, background .2s}
+  .sec:hover{border-color:var(--muted)}
+  .sec[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+  .sec .nm{display:block; font-size:12.5px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .sec .nm b{font-family:var(--mono); font-weight:500; margin-right:4px}
+  .sec .pts{display:flex; flex-wrap:wrap; gap:2px; margin-top:6px; min-height:5px}
+  .sec .pts i{width:5px; height:5px; border-radius:50%}
+  .sec .pts i.a{background:var(--ok)} .sec .pts i.d{background:var(--mid)} .sec .pts i.b{background:var(--no)}
+  .sec:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  .ferr{display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; margin:0 0 14px; font-family:var(--mono); font-size:12.5px; color:var(--muted)}
+  .ferr .lg i{display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:middle}
+  .sw{display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none}
+  .ferr .sw{margin-left:auto}
+  .sw input{appearance:none; width:34px; height:20px; border-radius:99px; background:var(--hair); position:relative; cursor:pointer; margin:0; transition:background .2s}
+  .sw input::after{content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:var(--raise); transition:transform .2s}
+  .sw input:checked{background:var(--ink)} .sw input:checked::after{transform:translateX(14px)}
+  .docs{display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start}
+  @media (max-width:860px){ .docs{grid-template-columns:1fr} }
+  .doc{background:var(--raise); border:1px solid var(--hair); border-radius:16px; overflow:hidden}
+  .doc > header{display:flex; justify-content:space-between; align-items:baseline; padding:12px 18px; border-bottom:1px solid var(--hair-2); font-family:var(--mono); font-size:12.5px}
+  .doc.a > header b{color:var(--ok); font-weight:500} .doc.b > header b{color:var(--no); font-weight:500}
+  .doc > header span{color:var(--muted)}
+  .corpo{padding:16px 20px 22px; font-size:15px; color:var(--ink-2); max-height:560px; overflow-y:auto; transition:color .3s}
+  .corpo p, .corpo ul{margin:0 0 12px} .corpo ul{padding-left:20px}
+  .corpo h4{font-size:14.5px; color:var(--ink); margin:18px 0 8px}
+  .corpo strong{color:var(--ink)}
+  .corpo table{border-collapse:collapse; font-size:13px; margin:0 0 14px; width:100%}
+  .corpo th, .corpo td{border-bottom:1px solid var(--hair-2); padding:5px 8px 5px 0; text-align:left; vertical-align:top}
+  .corpo.raio{color:color-mix(in srgb,var(--ink-2) 22%,transparent)}
+  .corpo.raio strong, .corpo.raio h4, .corpo.raio code{color:inherit; background:none}
+  .corpo.raio sup.cit{opacity:.25}
+  .maisl{font-size:13px; color:var(--muted)}
+  .num{all:unset; cursor:pointer; border-radius:4px; padding:0 3px; font-variant-numeric:tabular-nums; font-weight:600; color:var(--ink); transition:background .15s, color .15s}
+  .num.citado{background:var(--ok-t); box-shadow:inset 0 -2px 0 var(--ok)}
+  .num.decisao{background:var(--sunk); box-shadow:inset 0 -2px 0 var(--mid)}
+  .num.semfonte{background:var(--no-t); box-shadow:inset 0 -2px 0 var(--no)}
+  .num:hover, .num:focus-visible{background:var(--ink); color:var(--paper)}
+  .num.visto{outline:1.5px dotted var(--muted); outline-offset:1px}
+  sup.cit{font-family:var(--mono); font-size:10px; color:var(--ok); margin-left:1px}
+  .contador{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin:12px 0 0; min-height:1.4em}
+  .tabwrap{overflow-x:auto}
+
+  /* gaveta: a trilha do numero */
+  dialog.gaveta{margin:0 0 0 auto; height:100dvh; max-height:100dvh; width:min(580px,100%); max-width:100%; border:0; border-left:1px solid var(--hair); padding:0; background:var(--paper); color:var(--ink); box-shadow:-20px 0 60px rgba(0,0,0,.18)}
+  dialog.gaveta[open]{animation:entra .32s cubic-bezier(.2,.7,.2,1)}
+  @keyframes entra{from{transform:translateX(40px); opacity:0}}
+  dialog.gaveta::backdrop{background:rgba(10,8,6,.38)}
+  @media (max-width:640px){
+    dialog.gaveta{margin:auto 0 0; width:100%; height:88dvh; border-left:0; border-top:1px solid var(--hair); border-radius:18px 18px 0 0}
+    @keyframes entra{from{transform:translateY(40px); opacity:0}}
+  }
+  .gtop{position:sticky; top:0; display:flex; align-items:center; gap:14px; padding:16px 22px; background:var(--paper); border-bottom:1px solid var(--hair-2); z-index:2}
+  .gtop .gn{font-family:var(--serif); font-size:34px; letter-spacing:-.03em; line-height:1}
+  .gtop .gl{font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .gtop button{margin-left:auto; border:1px solid var(--hair); background:var(--raise); border-radius:99px; padding:6px 14px; font-size:13px}
+  .gin{padding:22px 22px 40px}
+  .trilha{list-style:none; margin:0; padding:0; position:relative}
+  .trilha > li{position:relative; padding:0 0 24px 46px}
+  .trilha > li::before{content:""; position:absolute; left:15px; top:30px; bottom:-2px; width:2px; background:var(--ok)}
+  .trilha > li:last-child::before{display:none}
+  .trilha > li.quebra::before{background:repeating-linear-gradient(var(--no) 0 5px, transparent 5px 10px)}
+  .trilha > li.cinza::before{background:var(--hair)}
+  .no-b{position:absolute; left:0; top:0; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-family:var(--mono); font-size:13px; background:var(--ok-t); color:var(--ok); border:2px solid var(--ok)}
+  .no-b.x{background:var(--no-t); color:var(--no); border-color:var(--no)}
+  .no-b.c{background:var(--sunk); color:var(--mid); border-color:var(--mid)}
+  .trilha h5{margin:4px 0 8px; font-family:var(--mono); font-weight:400; font-size:12px; color:var(--muted); letter-spacing:.02em}
+  .cit-frase{font-family:var(--serif); font-size:19px; line-height:1.42; margin:0}
+  .cit-frase mark, .cartao mark{background:color-mix(in srgb,var(--ok) 26%,transparent); color:inherit; border-radius:3px; padding:0 2px}
+  .cit-frase.b mark{background:color-mix(in srgb,var(--no) 24%,transparent)}
+  .cartao{background:var(--raise); border:1px solid var(--hair); border-radius:12px; padding:14px 16px; margin:0 0 10px}
+  .cartao p{margin:0; font-size:14.5px}
+  .campos{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 0}
+  @media (max-width:460px){ .campos{grid-template-columns:1fr} }
+  .campos div{background:var(--sunk); border-radius:8px; padding:7px 10px; font-size:12.5px; color:var(--ink-2); line-height:1.4}
+  .campos div b{display:block; font-family:var(--mono); font-weight:400; font-size:11px; color:var(--ok); margin-bottom:2px}
+  .perg{display:flex; flex-wrap:wrap; gap:8px}
+  .perg span{font-family:var(--serif); font-size:17px; padding:6px 12px; border-radius:99px; border:1.5px dashed var(--no); color:var(--no)}
+  .nota-g{font-size:14px; color:var(--ink-2); margin:12px 0 0}
+  .sqlbox{background:var(--sunk); border-radius:9px; padding:11px 13px; font-family:var(--mono); font-size:11.5px; line-height:1.55; white-space:pre-wrap; overflow-x:auto; margin:0 0 10px; color:var(--ink-2); max-height:260px; overflow-y:auto}
+  details.sq summary{cursor:pointer; font-family:var(--mono); font-size:12.5px; color:var(--ok); margin:0 0 8px; list-style:none}
+  details.sq summary::before{content:"+ "} details.sq[open] summary::before{content:"− "}
+  details.sq summary::-webkit-details-marker{display:none}
+
+  /* replay (duckdb.js) */
+  button.primario{border:0; border-radius:99px; background:var(--ok); color:#fff; font-weight:600; padding:10px 18px}
+  button.primario:disabled{opacity:.5; cursor:default}
+  .dicaRodar{font-size:12.5px; color:var(--muted); margin-left:10px}
+  #saidaRodar{margin-top:12px}
+  .confere{font-size:14px; font-weight:600; margin:0 0 10px; padding:10px 14px; border-radius:9px}
+  .confere.ok{background:var(--ok-t); color:var(--ok)}
+  .confere.nao{background:var(--no-t); color:var(--no)}
+  table.res{border-collapse:collapse; font-size:12px; margin:0 0 8px; width:100%}
+  table.res th{font-family:var(--mono); font-size:10.5px; color:var(--muted); text-align:left; padding:5px 10px 5px 0; border-bottom:1px solid var(--hair); white-space:nowrap}
+  table.res td{padding:5px 10px 5px 0; border-bottom:1px solid var(--hair-2); font-variant-numeric:tabular-nums}
+  td.dif{color:var(--no); font-weight:600}
+
+  /* 6. avaliacao */
+  .notas{display:flex; flex-wrap:wrap; gap:14px 48px; align-items:flex-end; margin:0 0 30px}
+  .notas .g{font-family:var(--serif); font-size:clamp(54px,7vw,84px); line-height:.9; letter-spacing:-.045em}
+  .notas .g small{font-size:.38em; color:var(--muted); letter-spacing:-.02em}
+  .notas .l{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:6px}
+  .notas .vs{font-family:var(--serif); font-size:30px; color:var(--muted); padding-bottom:22px}
+  @media (max-width:520px){ .notas .vs{display:none} }
+  .reg{display:flex; flex-wrap:wrap; gap:22px; padding-bottom:6px}
+  .rg h6{margin:0 0 8px; font-family:var(--mono); font-weight:400; font-size:11.5px; color:var(--muted); white-space:nowrap}
+  .rg .cols{display:flex; gap:4px}
+  .rl .lbl{display:grid; gap:4px}
+  .rl .lbl span{height:38px; display:flex; align-items:center; font-family:var(--mono); font-size:11.5px}
+  .rl .lbl code{background:none; padding:0; font-size:11px; height:16.5px}
+  .cl{all:unset; cursor:pointer; display:grid; gap:4px; justify-items:center}
+  .cl code{background:none; padding:0; font-size:11px; color:var(--muted)}
+  .cl .q{width:38px; height:38px; border-radius:7px; display:grid; place-items:center; font-family:var(--mono); font-size:12px; transition:opacity .2s, transform .2s}
+  .cl:hover .q, .cl.on .q{transform:scale(1.06)}
+  .cl.on code{color:var(--ink)}
+  .reg.so .cl.igual .q{opacity:.18}
+  .cl:focus-visible{outline:2px solid var(--ink); outline-offset:3px; border-radius:6px}
+  .leitor{margin:22px 0 0; padding:16px 20px; border-radius:12px; background:var(--raise); border:1px solid var(--hair); display:grid; grid-template-columns:46px 1fr auto; gap:16px; align-items:center; min-height:76px}
+  .leitor code{background:none; font-size:18px}
+  .leitor p{margin:0; font-family:var(--serif); font-size:20px; line-height:1.3}
+  .leitor .vs{font-family:var(--mono); font-size:13px; text-align:right; white-space:nowrap}
+  @media (max-width:600px){ .leitor{grid-template-columns:1fr} .leitor .vs{text-align:left} }
+  .linha-ctl{display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; margin:0 0 16px; font-family:var(--mono); font-size:12.5px; color:var(--muted)}
+
+  /* 7. oficina */
+  .ofgrid{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:18px; align-items:start}
+  @media (max-width:900px){ .ofgrid{grid-template-columns:1fr} }
+  .ofpainel{background:var(--raise); border:1px solid var(--hair); border-radius:16px; padding:20px 22px}
+  .et0{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:12.5px; color:var(--muted); margin:0 0 12px}
+  .et0 i{font-style:normal; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; border:1.5px solid var(--ink); color:var(--ink); font-size:12px}
+  #ofExemplos{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px}
+  .ofex{all:unset; cursor:pointer; font-size:12.5px; padding:5px 12px; border-radius:99px; border:1px solid var(--hair)}
+  .ofex:hover{border-color:var(--muted)}
+  #ofSql{width:100%; min-height:160px; font-family:var(--mono); font-size:12px; line-height:1.55; background:var(--sunk); color:var(--ink); border:1px solid var(--hair); border-radius:10px; padding:12px; resize:vertical}
+  .ofacoes{display:flex; align-items:center; gap:12px; margin:12px 0 4px}
+  .ofacoes small{font-family:var(--mono); font-size:11.5px; color:var(--muted)}
+  .tabelas{font-size:11.5px; color:var(--muted); line-height:1.7; margin:12px 0 0}
+  #ofRes{margin-top:12px; overflow-x:auto}
+  #ofFato label{display:block; font-family:var(--mono); font-size:11.5px; color:var(--muted); margin:12px 0 4px}
+  #ofFato input{width:100%; font:inherit; font-size:14.5px; color:var(--ink); background:var(--sunk); border:1px solid var(--hair); border-radius:9px; padding:9px 11px}
+  #ofFato input:focus, #ofSql:focus{outline:2px solid var(--ok); outline-offset:1px}
+  #ofChecks{list-style:none; padding:0; margin:16px 0 0; display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+  @media (max-width:520px){ #ofChecks{grid-template-columns:1fr 1fr} }
+  #ofChecks li{border-radius:10px; padding:9px 10px; background:var(--sunk); font-size:12px; color:var(--muted); transition:background .25s}
+  #ofChecks li b{display:block; font-weight:600; font-size:13px; color:var(--ink-2); margin-bottom:2px}
+  #ofChecks li span{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  #ofChecks li.ok{background:var(--ok-t)} #ofChecks li.ok b{color:var(--ok)}
+  #ofSaida{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px}
+  @media (max-width:640px){ #ofSaida{grid-template-columns:1fr} }
+  .ofc{border-radius:14px; padding:16px 18px; border:1px solid var(--hair); background:var(--raise)}
+  .ofc .t{font-family:var(--mono); font-size:11.5px; margin:0 0 8px; color:var(--muted)}
+  .ofc.aceito{background:var(--ok-t); border-color:transparent} .ofc.aceito .t{color:var(--ok)}
+  .ofc.recusado{background:var(--no-t); border-color:transparent} .ofc.recusado .t{color:var(--no)}
+  .ofc .frase{font-family:var(--serif); font-size:18px; margin:0 0 9px; color:var(--ink)}
+  .ofc .rodape{font-family:var(--mono); font-size:11px; line-height:1.6; color:var(--muted); border-top:1px dashed var(--hair); padding-top:8px; margin:0 0 8px}
+  .ofc .rodape b{color:var(--ok); font-weight:500}
+  .ofc .pe{font-size:13px; color:var(--ink-2); margin:0}
+
+  /* arquitetura */
+  .arqsec{margin:120px 0 0; padding:80px 0 0; border-top:1px solid var(--hair)}
+  .diag{display:grid; grid-template-columns:1fr 1fr; gap:0 18px; margin:34px 0 0}
+  @media (max-width:760px){ .diag{gap:0 8px} }
+  .dg-span{grid-column:1 / -1}
+  .cx{position:relative; border:1px solid var(--hair); background:var(--raise); border-radius:12px; padding:12px 14px; transition:box-shadow .3s, border-color .3s}
+  .cx b{display:block; font-size:15px; font-weight:600}
+  .cx p{margin:2px 0 6px; font-size:13.5px; color:var(--ink-2); line-height:1.4}
+  .cx .tags{display:flex; flex-wrap:wrap; gap:4px; align-items:center}
+  .cx .tags a.pt{font-family:var(--mono); font-size:11px; color:var(--paper); background:var(--ink); border-radius:99px; padding:0 8px; text-decoration:none}
+  .cx.ag{border-color:var(--ok)} .cx.ag b::before{content:"IA · "; font-family:var(--mono); font-weight:400; font-size:11px; color:var(--ok)}
+  .cx.sc b::before{content:"programa · "; font-family:var(--mono); font-weight:400; font-size:11px; color:var(--muted)}
+  .cx.vazio{border-style:dashed; background:transparent; color:var(--muted); display:grid; place-items:center; text-align:center; font-size:13px}
+  .cx.flash{box-shadow:0 0 0 3px var(--ok)}
+  .cx.dir{border-color:var(--no)}
+  .lane-h{font-family:var(--mono); font-size:12.5px; padding:0 0 8px; text-align:center}
+  .lane-h.b{color:var(--no)} .lane-h.a{color:var(--ok)}
+  .cn{height:26px; position:relative}
+  .cn::before{content:""; position:absolute; left:50%; top:3px; bottom:7px; width:2px; background:var(--hair)}
+  .cn::after{content:""; position:absolute; left:calc(50% - 4px); bottom:2px; border:4px solid transparent; border-top:6px solid var(--hair); border-bottom:0}
+  .cn.n::before, .cn.n::after{display:none}
+  .cn small{position:absolute; left:calc(50% + 10px); top:4px; font-family:var(--mono); font-size:11px; color:var(--ok); white-space:nowrap}
+  .grp{border-radius:16px; padding:16px; background:var(--sunk)}
+  .grp > .gt{font-family:var(--mono); font-size:12px; color:var(--muted); margin:0 0 10px}
+  .grp .in{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px}
+  .leg-d{display:flex; flex-wrap:wrap; gap:8px 20px; margin:18px 0 0; font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .leg-d span::before{content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-2px; border:1px solid var(--hair)}
+  .leg-d .l1::before{border-color:var(--ok)} .leg-d .l3::before{border-style:dashed}
+  .leg-d .l4::before{background:var(--ink); border-radius:99px}
+
+  /* sequencia: cada passo abre o proximo */
+  .fechado{display:none}
+  .abrindo{animation:abre .6s cubic-bezier(.2,.7,.2,1)}
+  @keyframes abre{from{opacity:0; transform:translateY(24px)}}
+  .prox-wrap{margin:34px 0 0}
+  .prox{border:0; border-radius:99px; background:var(--ink); color:var(--paper); font-weight:600; font-size:16px; padding:14px 24px; transition:transform .15s}
+  .prox:hover{transform:translateX(4px)}
+  .prox.usado{background:none; color:var(--muted); border:1px solid var(--hair); font-weight:400; font-size:14px; padding:9px 16px}
+  .prox.usado:hover{transform:none}
+  .vertudo{all:unset; cursor:pointer; margin:16px 0 0; font-family:var(--mono); font-size:12.5px; color:var(--muted); text-decoration:underline; text-underline-offset:3px}
+  .vertudo:hover{color:var(--ink)}
+  .trilho a.trancado{opacity:.35; pointer-events:none}
+  .seguir{display:flex; align-items:center; gap:12px; margin:4px 0 0}
+  .seguir button{border:1.5px solid var(--ok); background:var(--ok-t); color:var(--ok); border-radius:99px; padding:8px 16px; font-weight:600; font-size:14px}
+  .seguir small{font-family:var(--mono); font-size:12px; color:var(--muted)}
+  #chatA .bal{opacity:1; transform:none; transition:none}
+  #chatA .bal:not(.vis){display:none}
+  #chatA .bal.vis{animation:abre .45s cubic-bezier(.2,.7,.2,1) backwards}
+  .painel .seguir{margin:18px 0 0}
+  footer{margin:100px 0 0; padding:30px 0 60px; border-top:1px solid var(--hair); color:var(--muted); font-size:13px; text-align:center}
+  footer a{color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){ .nd,.seta,.waf i,.bal{opacity:1!important; transform:none!important} }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="mark" href="index.html"><b>PRD2</b><span>Spec</span></a><span class="tag">demo</span>
+    <a class="l" href="#arquitetura">Arquitetura</a>
+    <a class="l" href="index.html">← o projeto</a>
+  </div>
+  <div class="wrap"><div class="trilho" id="trilho">
+    <a href="#s1"><i>1</i><span>o problema</span></a>
+    <a href="#s2"><i>2</i><span>dois pedidos</span></a>
+    <a href="#s3"><i>3</i><span>o método trabalha</span></a>
+    <a href="#s4"><i>4</i><span>o resultado</span></a>
+    <a href="#s5"><i>5</i><span>confira</span></a>
+    <a href="#s6"><i>6</i><span>a avaliação</span></a>
+    <a href="#s7"><i>7</i><span>sua vez</span></a>
+  </div></div>
+</nav>
+
+<main class="wrap">
+<header class="hero">
+  <div class="kick">Demo · tudo roda no seu navegador</div>
+  <h1>Do problema ao documento,<br><em>passo a passo</em>.</h1>
+  <p class="lead">A mesma IA escreveu dois documentos para cada problema: um com um
+  pedido direto, outro seguindo o método PRD2Spec. Comece escolhendo um problema.</p>
+  <button class="vertudo" id="verTudo">ou abrir os sete passos de uma vez</button>
+</header>
+
+<div class="linha-t">
+
+<section class="st" id="s1"><span class="bola">1</span>
+  <div class="rot">passo 1 · o problema</div>
+  <h2>Escolha um problema.</h2>
+  <p class="t">É assim que ele chega para o time de produto: uma frase. A base de dados é a mesma
+  para os três: pedidos de uma loja on-line brasileira, de 2016 a 2018.</p>
+  <div class="casos" id="casos" role="group" aria-label="Problemas"></div>
+</section>
+
+<section class="st fechado" id="s2"><span class="bola">2</span>
+  <div class="rot">passo 2 · dois jeitos de pedir o documento</div>
+  <h2>A mesma IA, a mesma informação. Dois pedidos.</h2>
+  <p class="t">Antes de escrever, o time de produto respondeu cinco perguntas sobre o problema.
+  As respostas foram para os dois lados.</p>
+  <div class="duas">
+    <article class="chat b">
+      <header><b>Pedido direto</b><a class="arq" href="#cx-briefing">baseline/…/briefing.md</a></header>
+      <div class="msgs" id="chatB"></div>
+    </article>
+    <article class="chat a">
+      <header><b>PRD2Spec</b><a class="arq" href="#cx-enq">casos/…/enquadramento.md</a></header>
+      <div class="msgs" id="chatA"></div>
+    </article>
+  </div>
+  <div class="igual"><b>=</b><span>Mesma IA, mesmas respostas, mesma base, mesmas oito partes.
+  A diferença é só o que acontece depois da mensagem.</span></div>
+  <div class="prox-wrap"><button class="prox" data-abre="s3">Próximo: o que o método faz depois →</button></div>
+</section>
+
+<section class="st fechado" id="s3"><span class="bola">3</span>
+  <div class="rot">passo 3 · o que o método faz depois</div>
+  <h2>O pedido direto escreve. O método trabalha em etapas.</h2>
+  <p class="t">Clique em cada etapa para ver o material real deste problema.</p>
+  <div class="fluxo" id="fluxoA"></div>
+  <p class="volta">se o programa reprova, o documento volta para o escritor</p>
+  <div class="direto"><span>pedido direto</span><i></i><span id="diretoQ"></span><i></i><span>documento</span></div>
+  <div class="painel" id="painel" aria-live="polite"></div>
+  <div class="prox-wrap"><button class="prox" data-abre="s4">Próximo: o resultado →</button></div>
+</section>
+
+<section class="st fechado" id="s4"><span class="bola">4</span>
+  <div class="rot">passo 4 · o resultado</div>
+  <h2>Dois documentos. Quantos números dizem de onde vieram?</h2>
+  <p class="t">Cada quadrado é um número do documento. Contados pelo mesmo programa nos dois lados.</p>
+  <div class="placar">
+    <div class="lado">
+      <div class="quem"><span>Pedido direto</span><span class="no">sem origem</span></div>
+      <div class="g no" id="gB">…</div>
+      <p class="cap">números com origem</p>
+      <div class="waf b" id="wafB" aria-hidden="true"></div>
+    </div>
+    <div class="lado">
+      <div class="quem"><span>PRD2Spec</span><span class="ok">com origem</span></div>
+      <div class="g ok" id="gA">…</div>
+      <p class="cap">números com origem</p>
+      <div class="waf a" id="wafA" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="prox-wrap"><button class="prox" data-abre="s5">Próximo: confira você mesmo →</button></div>
+</section>
+
+<section class="st fechado" id="s5"><span class="bola">5</span>
+  <div class="rot">passo 5 · confira você mesmo</div>
+  <h2>Clique em qualquer número.</h2>
+  <p class="t">Os dois documentos, lado a lado. Cada pontinho nas abas é um número daquela seção.</p>
+  <div class="barra-sec" id="secoes" role="group" aria-label="Seções"></div>
+  <div class="ferr">
+    <span class="lg"><i style="background:var(--ok)"></i>cita um fato</span>
+    <span class="lg"><i style="background:var(--mid)"></i>escolhido, e diz isso</span>
+    <span class="lg"><i style="background:var(--no)"></i>não diz de onde veio</span>
+    <label class="sw"><input type="checkbox" id="raio"> só os números</label>
+  </div>
+  <div class="docs">
+    <article class="doc b"><header><b>Pedido direto</b><span id="palB"></span></header><div class="corpo" id="docB"></div></article>
+    <article class="doc a"><header><b>PRD2Spec</b><span id="palA"></span></header><div class="corpo" id="docA"></div></article>
+  </div>
+  <p class="contador" id="contador"></p>
+  <div class="prox-wrap"><button class="prox" data-abre="s6">Próximo: o que os avaliadores disseram →</button></div>
+</section>
+
+<section class="st fechado" id="s6"><span class="bola">6</span>
+  <div class="rot">passo 6 · a avaliação</div>
+  <h2>Dois avaliadores, sem saber quem escreveu.</h2>
+  <p class="t">Duas IAs diferentes leram cada documento três vezes e responderam 17
+  perguntas de sim ou não. Para cada sim, tinham de copiar o trecho que prova.</p>
+  <div class="notas">
+    <div><div class="g no" id="notaB">…</div><div class="l">pedido direto · sins de 17</div></div>
+    <div class="vs">×</div>
+    <div><div class="g ok" id="notaA">…</div><div class="l">PRD2Spec · sins de 17</div></div>
+  </div>
+  <div class="linha-ctl">
+    <span>cada quadrado: quantos dos 2 avaliadores disseram sim</span>
+    <label class="sw"><input type="checkbox" id="soDif"> só onde diferem</label>
+  </div>
+  <div class="reg" id="reg"></div>
+  <div class="leitor" id="leitor" aria-live="polite"><code>—</code><p>Escolha uma pergunta.</p><span class="vs"></span></div>
+  <div class="prox-wrap"><button class="prox" data-abre="s7">Próximo: sua vez →</button></div>
+</section>
+
+<section class="st fechado" id="s7"><span class="bola">7</span>
+  <div class="rot">passo 7 · sua vez</div>
+  <h2>Tente colocar um número sem origem.</h2>
+  <p class="t">Rode uma consulta na base real e escreva a frase. O método só aceita se o número saiu
+  da consulta e se você disser de quem fala, o que contou e quando.</p>
+  <div class="ofgrid">
+    <div class="ofpainel">
+      <p class="et0"><i>1</i>a consulta</p>
+      <div id="ofExemplos"></div>
+      <textarea id="ofSql" spellcheck="false" aria-label="Consulta SQL"></textarea>
+      <div class="ofacoes"><button class="primario" id="ofRodar">Rodar</button><small>só leitura · no seu navegador</small></div>
+      <p class="tabelas">tabelas: <code>pedidos</code> <code>avaliacoes</code> <code>itens</code>
+      <code>produtos</code> <code>vendedores</code> <code>clientes</code> <code>categorias</code></p>
+      <div id="ofRes"></div>
+    </div>
+    <div class="ofpainel">
+      <p class="et0"><i>2</i>o fato</p>
+      <form id="ofFato" hidden onsubmit="return false">
+        <label for="ofAfirm">a frase que iria para o documento</label>
+        <input id="ofAfirm" autocomplete="off" placeholder="97,02% dos 99.441 pedidos foram entregues">
+        <label for="ofEscopo">de quem o número fala</label>
+        <input id="ofEscopo" autocomplete="off" placeholder="todos os pedidos da base, de qualquer status">
+        <label for="ofGrao">o que foi contado</label>
+        <input id="ofGrao" autocomplete="off" placeholder="pedido">
+        <label for="ofData">quando</label>
+        <input id="ofData" type="date">
+      </form>
+      <ul id="ofChecks" aria-live="polite"></ul>
+    </div>
+  </div>
+  <div id="ofSaida" aria-live="polite"></div>
+  <div class="prox-wrap"><button class="prox" data-abre="arquitetura">Por fim: como o projeto é montado →</button></div>
+</section>
+
+</div>
+
+<!-- arquitetura -->
+<section class="arqsec fechado" id="arquitetura">
+  <div class="rot">por trás da demo</div>
+  <h2>Como o projeto é montado.</h2>
+  <p class="t">Cada caixa é uma peça real do projeto. As etiquetas pretas levam ao passo da demo
+  que mostra aquela peça.</p>
+
+  <div class="diag">
+    <div class="cx dg-span" id="cx-prob"><b>Problema</b><p>Uma frase do time de produto.</p>
+      <div class="tags"><a class="pt" href="#s1">passo 1</a></div></div>
+    <div class="cn dg-span"></div>
+    <div class="cx dg-span" id="cx-enq"><b>Cinco perguntas, respondidas pelo time</b><p>Quem sente, o que muda, como contorna hoje, qual número deve mudar, o que fica de fora. “Não sei” vira pergunta em aberto no documento.</p>
+      <div class="tags"><span class="arq">enquadramento.md</span><a class="pt" href="#s2">passo 2</a></div></div>
+    <div class="cn dg-span"></div>
+
+    <div class="lane-h b">pedido direto</div><div class="lane-h a">PRD2Spec</div>
+    <div class="cx dir" id="cx-briefing"><b>Uma mensagem</b><p>O problema, as respostas e as oito seções pedidas. “Use a base no que achar útil.”</p>
+      <div class="tags"><span class="arq">briefing.md</span><a class="pt" href="#s2">passo 2</a></div></div>
+    <div class="cx ag" id="cx-escritor"><b>Escritor</b><p>Segue as instruções do método: pesquisar antes, um fato por resultado, todo número cita um fato.</p>
+      <div class="tags"><span class="arq">escritor.md</span><span class="arq">templates/</span><a class="pt" href="#s3">passo 3</a></div></div>
+    <div class="cn"></div><div class="cn"></div>
+    <div class="cx dg-span" id="cx-base"><b>Base de pedidos, só leitura</b><p>Sete tabelas, cerca de 100 mil pedidos. Os dois lados fazem perguntas à base pelo mesmo programa.</p>
+      <div class="tags"><span class="arq">sql.js</span><span class="arq">dados/</span><a class="pt" href="#s3">passo 3</a></div></div>
+    <div class="cn"></div><div class="cn"><small>cada resultado</small></div>
+    <div class="cx vazio">a consulta fica salva, mas não vira fato</div>
+    <div class="cx" id="cx-fatos"><b>Fatos</b><p>Cada resultado vira um arquivo com de onde, de quem, o que contou e quando.</p>
+      <div class="tags"><span class="arq">fatos/*.md</span><a class="pt" href="#s3">passo 3</a></div></div>
+    <div class="cn"></div><div class="cn"></div>
+    <div class="cx dir"><b>Documento</b><p>Oito seções.</p><div class="tags"><span class="arq">prd.md</span><a class="pt" href="#s5">passo 5</a></div></div>
+    <div class="cx"><b>Documento</b><p>Oito seções, todo número com uma marca que leva ao fato.</p><div class="tags"><span class="arq">prd.md</span><a class="pt" href="#s5">passo 5</a></div></div>
+    <div class="cn n"></div><div class="cn"></div>
+    <div class="cx vazio">ninguém confere</div>
+    <div class="cx sc" id="cx-verif"><b>Conferir</b><p>12 checagens, sem IA. Reprovou, volta para o escritor.</p>
+      <div class="tags"><span class="arq">verificar.js</span><span class="arq">numeros.js</span><a class="pt" href="#s3">passo 3</a></div></div>
+    <div class="cn n"></div><div class="cn"></div>
+    <div class="cx vazio">ninguém revisa</div>
+    <div class="cx ag" id="cx-rev"><b>Revisor</b><p>Outra IA, sem ver como o documento foi feito, aponta o que impediria de começar.</p>
+      <div class="tags"><span class="arq">revisor.md</span><a class="pt" href="#s3">passo 3</a></div></div>
+    <div class="cn"></div><div class="cn"></div>
+
+    <div class="grp dg-span"><p class="gt">avaliação · igual para os dois lados</p><div class="in">
+      <div class="cx sc"><b>Contar números</b><p>Acha todo número e diz se a frase mostra de onde ele veio. O mesmo extrator do “Conferir”.</p>
+        <div class="tags"><span class="arq">auditar.js</span><span class="arq">numeros.js</span><a class="pt" href="#s4">passo 4</a></div></div>
+      <div class="cx ag"><b>Dois avaliadores, às cegas</b><p>Duas IAs diferentes, três leituras cada, sem saber quem escreveu.</p>
+        <div class="tags"><span class="arq">rubrica-v5.md</span><a class="pt" href="#s6">passo 6</a></div></div>
+    </div></div>
+    <div class="cn dg-span"></div>
+    <div class="grp dg-span"><p class="gt">esta demo</p><div class="in">
+      <div class="cx sc"><b>Empacotar</b><p>Junta documentos, fatos, consultas e notas de cada problema num arquivo para o site.</p>
+        <div class="tags"><span class="arq">empacotar.js</span></div></div>
+      <div class="cx"><b>Base no navegador</b><p>A base vira arquivos compactos, e um banco que roda no navegador executa as consultas de novo.</p>
+        <div class="tags"><span class="arq">duckdb.js</span><a class="pt" href="#s5">passo 5</a><a class="pt" href="#s7">passo 7</a></div></div>
+      <div class="cx sc"><b>Colorir os números</b><p>O mesmo extrator do método, rodando no navegador, decide a cor de cada número.</p>
+        <div class="tags"><span class="arq">numeros.js</span><a class="pt" href="#s5">passo 5</a></div></div>
+    </div></div>
+  </div>
+  <div class="leg-d"><span class="l1">IA</span><span>programa, sem IA</span><span class="l3">não existe no pedido direto</span><span class="l4">passo da demo</span></div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  A base é lida aos pedaços no seu navegador. Nenhuma consulta vai para servidor.
+  Documentos, fatos, consultas e avaliações são os arquivos reais do projeto. <a href="index.html">Voltar ao projeto</a>
+</div></footer>
+
+<dialog class="gaveta" id="dlg" aria-labelledby="dlgN">
+  <div class="gtop"><span class="gn" id="dlgN"></span><span class="gl" id="dlgL"></span><button id="dlgFecha">fechar</button></div>
+  <div class="gin" id="dlgIn"></div>
+</dialog>
+
+<script>var module = { exports: {} };</script>
+<script src="numeros.js"></script>
+<script>window.Numeros = module.exports;</script>
+<script src="duckdb.js"></script>
+<script src="demo.js"></script>
+<script type="module" src="oficina.js"></script>
+</body>
+</html>
